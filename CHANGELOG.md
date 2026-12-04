@@ -1,6 +1,12 @@
 Latest
 ------
 
+### BC breaks
+* [#92](https://github.com/cleverage/rest-process-bundle/issues/92) Drop the support of PHP 8.2 and Symfony 6.4: PHP 8.3 or later, Symfony 7.4 or 8.x and `cleverage/process-bundle` 6 are required, `symfony/polyfill-php83` is no longer required (see `UPGRADE.md`). Update documentation.
+
+### Changes
+* [#92](https://github.com/cleverage/rest-process-bundle/issues/92) Tests on PHPUnit 12.5 and 13 (PHPUnit 10 and 11 dropped), with the lowest dependencies on PHP 8.3 and 8.5.
+
 v3.4
 ------
 
