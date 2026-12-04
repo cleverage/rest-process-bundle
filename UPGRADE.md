@@ -1,6 +1,14 @@
 Upgrade Guide
 =============
 
+## v4.0
+
+### PHP, Symfony and ProcessBundle versions
+
+PHP 8.2 and Symfony 6.4 are no longer supported: upgrade to PHP 8.3 or later, to Symfony 7.4 or 8.x and to
+`cleverage/process-bundle` 6 (see its `UPGRADE.md`) before installing v4.0 (Composer keeps the bundle on v3
+otherwise).
+
 ## v3.3
 
 Unless stated otherwise, the deprecations below trigger a notice (`Since cleverage/rest-process-bundle 3.3: ...`) and
