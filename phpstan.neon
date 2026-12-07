@@ -1,6 +1,7 @@
 parameters:
     level: 10
     paths:
+        - config
         - src
         - tests
     # Same ignores in all the process bundles: not all of them match in each bundle
