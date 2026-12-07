@@ -48,16 +48,6 @@ class Client implements ClientInterface
         return $this->uri;
     }
 
-    /**
-     * @deprecated since 3.2, typo, use getUri() instead
-     */
-    public function geUri(): string
-    {
-        trigger_deprecation('cleverage/rest-process-bundle', '3.2', 'The "%s()" method is deprecated, use "getUri()" instead.', __METHOD__);
-
-        return $this->getUri();
-    }
-
     public function setUri(string $uri): void
     {
         $this->uri = $uri;

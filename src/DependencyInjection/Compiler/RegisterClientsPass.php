@@ -20,8 +20,8 @@ use Symfony\Component\DependencyInjection\Exception\InvalidArgumentException;
 use Symfony\Component\DependencyInjection\Reference;
 
 /**
- * Registers the `cleverage.rest.client` tagged services in the client registry: in a service locator indexed by the
- * `code` attribute of the tag (lazy), or, without `code` (deprecated), with an addClient() call (eager).
+ * Registers the `cleverage.rest.client` tagged services in the client registry, in a service locator indexed by the
+ * `code` attribute of the tag (lazy): a tagged service without `code` fails the container compilation.
  *
  * @internal
  */
@@ -47,10 +47,15 @@ class RegisterClientsPass implements CompilerPassInterface
                 }
                 $codes[] = $attributes['code'];
             }
+            if ($container->getDefinition($id)->isAbstract()) {
+                if ([] === $codes) {
+                    // A parent definition, never instantiated: its children are registered with their own tags
+                    continue;
+                }
+                throw new InvalidArgumentException(\sprintf('The "%s" REST client service is abstract, it cannot be registered with the code "%s": tag its child definitions instead.', $id, $codes[0]));
+            }
             if ([] === $codes) {
-                // Deprecated: instantiated with the registry, addClient() triggers the deprecation
-                $definition->addMethodCall('addClient', [new Reference($id), $id]);
-                continue;
+                throw new InvalidArgumentException(\sprintf('The "%s" REST client service (%s) is tagged "cleverage.rest.client" without a "code" attribute: add the #[AsRestClient(code: \'...\')] attribute to its class or the "code" attribute to its tag ({ name: cleverage.rest.client, code: ... }), with the code returned by its getCode() method.', $id, $container->getDefinition($id)->getClass() ?? $id));
             }
             foreach (array_unique($codes) as $code) {
                 if (isset($ids[$code])) {

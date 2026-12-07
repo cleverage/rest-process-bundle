@@ -21,6 +21,7 @@ use CleverAge\RestProcessBundle\Task\RequestTask;
 use CleverAge\RestProcessBundle\Tests\Fixtures\AttributedClient;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\DependencyInjection\Compiler\AttributeAutoconfigurationPass;
 use Symfony\Component\DependencyInjection\Compiler\ResolveChildDefinitionsPass;
 use Symfony\Component\DependencyInjection\Compiler\ResolveInstanceofConditionalsPass;
@@ -84,20 +85,15 @@ class CleverAgeRestProcessExtensionTest extends TestCase
         self::assertSame([['channel' => 'cleverage_process_task']], $definition->getTag('monolog.logger'));
         // Referenced by its code in the process configurations (task: <code>)
         self::assertSame([['code' => 'rest_request']], $definition->getTag('cleverage.task'));
-        // Public for the direct access from the service container, deprecated
-        self::assertTrue($definition->isPublic());
-        self::assertSame([['package' => 'cleverage/rest-process-bundle', 'version' => '3.3']], $definition->getTag('container.private'));
+        // Private: fetched through the task registry only
+        self::assertFalse($definition->isPublic());
+        self::assertFalse($definition->hasTag('container.private'));
 
-        // Former id, deprecated
-        $deprecatedId = 'cleverage_rest_process.task.request';
-        $alias = $container->getAlias($deprecatedId);
-        self::assertSame(RequestTask::class, (string) $alias);
-        self::assertFalse($alias->isPublic());
-        self::assertTrue($alias->isDeprecated());
-        self::assertSame(
-            ['package' => 'cleverage/rest-process-bundle', 'version' => '3.3', 'message' => 'The "'.$deprecatedId.'" service alias is deprecated, use the "rest_request" task code or the class name of the task instead. It will be removed in 4.0.'],
-            $alias->getDeprecation($deprecatedId)
-        );
+        // The former id of the task, removed in 4.0
+        self::assertSame([], array_filter(
+            array_keys($container->getAliases()),
+            static fn (string $id): bool => str_starts_with($id, 'cleverage_rest_process.')
+        ));
     }
 
     public function testAsRestClientAttributeRegistersTheCode(): void
@@ -113,51 +109,29 @@ class CleverAgeRestProcessExtensionTest extends TestCase
         self::assertSame([['code' => 'app_attributed']], $container->getDefinition('app.attributed')->getTag('cleverage.rest.client'));
     }
 
-    public function testConfigurationKeysAreDeprecated(): void
+    public function testConfigurationKeysAreRejected(): void
     {
-        $deprecations = $this->collectDeprecations(static function (): void {
-            (new CleverAgeRestProcessExtension())->load([[], ['foo' => true], ['bar' => 1, 'foo' => false]], new ContainerBuilder());
-        });
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('Unrecognized option "foo" under "cleverage_rest_process"');
 
-        self::assertSame(['Since cleverage/rest-process-bundle 3.3: Configuring "cleverage_rest_process" is deprecated, the bundle has no configuration: the keys "foo", "bar" are ignored. They will be rejected in 4.0.'], $deprecations);
+        (new CleverAgeRestProcessExtension())->load([[], ['foo' => true]], new ContainerBuilder());
     }
 
-    public function testNoDeprecationWithoutConfigurationKey(): void
+    public function testEmptyConfigurationIsAccepted(): void
     {
-        $deprecations = $this->collectDeprecations(static function (): void {
-            (new CleverAgeRestProcessExtension())->load([[], []], new ContainerBuilder());
-        });
+        $container = new ContainerBuilder();
+        (new CleverAgeRestProcessExtension())->load([[], []], $container);
 
-        self::assertSame([], $deprecations);
+        self::assertTrue($container->hasDefinition(RequestTask::class));
     }
 
     public function testConfigurationHasNoOption(): void
     {
-        $configuration = (new CleverAgeRestProcessExtension())->getConfiguration([], new ContainerBuilder());
+        $extension = new CleverAgeRestProcessExtension();
+        self::assertSame('cleverage_rest_process', $extension->getAlias());
+        $configuration = $extension->getConfiguration([], new ContainerBuilder());
 
         self::assertInstanceOf(Configuration::class, $configuration);
         self::assertSame('cleverage_rest_process', $configuration->getConfigTreeBuilder()->buildTree()->getName());
-    }
-
-    /**
-     * @param callable(): void $callback
-     *
-     * @return list<string>
-     */
-    private function collectDeprecations(callable $callback): array
-    {
-        $deprecations = [];
-        set_error_handler(static function (int $errno, string $errstr) use (&$deprecations): bool {
-            $deprecations[] = $errstr;
-
-            return true;
-        }, \E_USER_DEPRECATED);
-        try {
-            $callback();
-        } finally {
-            restore_error_handler();
-        }
-
-        return $deprecations;
     }
 }

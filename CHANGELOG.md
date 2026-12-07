@@ -2,6 +2,7 @@ Latest
 ------
 
 ### BC breaks
+* [#79](https://github.com/cleverage/rest-process-bundle/issues/79) Remove the code deprecated in 3.x: the `rest_request` task is a private service and its `cleverage_rest_process.task.request` alias is removed, a key under `cleverage_rest_process` is rejected, a client service tagged without `code` fails the container compilation, `ClientRegistry::addClient()` is removed and the service locator is a required argument of the `ClientRegistry` constructor, `ClientInterface::geUri()` is replaced by `getUri()` and `Client::geUri()` is removed, and `RequestTask`, `ClientRegistry` and `CleverAgeRestProcessBundle` are `final` (see `UPGRADE.md`). Update documentation and tests.
 * [#92](https://github.com/cleverage/rest-process-bundle/issues/92) Drop the support of PHP 8.2 and Symfony 6.4: PHP 8.3 or later, Symfony 7.4 or 8.x and `cleverage/process-bundle` 6 are required, `symfony/polyfill-php83` is no longer required (see `UPGRADE.md`). Update documentation.
 
 ### Changes

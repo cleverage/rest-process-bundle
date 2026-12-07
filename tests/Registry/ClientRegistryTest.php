@@ -52,12 +52,6 @@ class ClientRegistryTest extends TestCase
         (new ClientRegistry($this->createLocator([])))->getClient('missing');
     }
 
-    public function testMissingClientWithoutLocator(): void
-    {
-        $this->expectException(MissingClientException::class);
-        (new ClientRegistry())->getClient('missing');
-    }
-
     public function testCodeOfTheTagMustBeTheCodeOfTheClient(): void
     {
         $registry = new ClientRegistry($this->createLocator(['client' => 'other']));
@@ -74,50 +68,6 @@ class ClientRegistryTest extends TestCase
         $this->expectException(\UnexpectedValueException::class);
         $this->expectExceptionMessage('The service of the REST client "client" must implement "'.ClientInterface::class.'".');
         $registry->getClient('client');
-    }
-
-    public function testAddClientIsDeprecated(): void
-    {
-        $registry = new ClientRegistry($this->createLocator(['client' => 'client']));
-        $other = $this->createClient('other');
-
-        $deprecations = $this->collectDeprecations(static fn () => $registry->addClient($other, 'app.other'));
-
-        self::assertSame(
-            ['Since cleverage/rest-process-bundle 3.3: Registering the REST client "other" ('.$other::class.') with "'.ClientRegistry::class.'::addClient()" is deprecated, tag its service with a "code" attribute ({ name: cleverage.rest.client, code: other }) or use the #[AsRestClient] attribute instead, so that it is only instantiated when used. It will be required in 4.0.'],
-            $deprecations
-        );
-        self::assertSame($other, $registry->getClient('other'));
-        self::assertEqualsCanonicalizing(['client', 'other'], array_keys($registry->getClients()));
-    }
-
-    public function testAddClientWithTheCodeOfALocatorClient(): void
-    {
-        $registry = new ClientRegistry($this->createLocator(['client' => 'client']));
-
-        $this->expectException(\UnexpectedValueException::class);
-        $this->expectExceptionMessageMatches('/^Client client is already defined$/');
-        $this->collectDeprecations(fn () => $registry->addClient($this->createClient('client'), 'app.client_duplicate'));
-    }
-
-    public function testDuplicateCodeGivesTheServiceIds(): void
-    {
-        $registry = new ClientRegistry();
-        $this->collectDeprecations(fn () => $registry->addClient($this->createClient('client'), 'app.client'));
-
-        $this->expectException(\UnexpectedValueException::class);
-        $this->expectExceptionMessage('Client client is already defined by service "app.client", cannot register service "app.client_duplicate"');
-        $this->collectDeprecations(fn () => $registry->addClient($this->createClient('client'), 'app.client_duplicate'));
-    }
-
-    public function testDuplicateCodeWithoutServiceIds(): void
-    {
-        $registry = new ClientRegistry();
-        $this->collectDeprecations(fn () => $registry->addClient($this->createClient('client')));
-
-        $this->expectException(\UnexpectedValueException::class);
-        $this->expectExceptionMessageMatches('/^Client client is already defined$/');
-        $this->collectDeprecations(fn () => $registry->addClient($this->createClient('client'), 'app.client_duplicate'));
     }
 
     /**
@@ -145,25 +95,5 @@ class ClientRegistryTest extends TestCase
         $client->method('getCode')->willReturn($code);
 
         return $client;
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function collectDeprecations(callable $callable): array
-    {
-        $deprecations = [];
-        set_error_handler(static function (int $errno, string $errstr) use (&$deprecations): bool {
-            $deprecations[] = $errstr;
-
-            return true;
-        }, \E_USER_DEPRECATED);
-        try {
-            $callable();
-        } finally {
-            restore_error_handler();
-        }
-
-        return $deprecations;
     }
 }
