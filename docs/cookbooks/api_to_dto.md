@@ -49,7 +49,7 @@ services:
 The process, executed with `bin/console cleverage:process:execute app.communes_export -c codePostal:"'46800'"`:
 
 ```yaml
-clever_age_process:
+cleverage_process:
     configurations:
         app.communes_export:
             description: 'Export the municipalities of a postal code'

@@ -7,6 +7,7 @@ Latest
 ### Changes
 * [#92](https://github.com/cleverage/rest-process-bundle/issues/92) Tests on PHPUnit 12.5 and 13 (PHPUnit 10 and 11 dropped), with the lowest dependencies on PHP 8.3 and 8.5.
 * [#96](https://github.com/cleverage/rest-process-bundle/issues/96) Support PHP 8.6: tests on PHP 8.6 (lowest dependencies, highest with Symfony 7.4 and 8.x), PHPStan and Rector on PHP 8.6, `symfony/polyfill-php86` is required so that the PHP 8.6 functions can be used on PHP 8.3 to 8.5, `symfony/dependency-injection` 7.4.17 or 8.1.5 is required (the former versions call `spl_object_hash()`, deprecated by PHP 8.6).
+* [#94](https://github.com/cleverage/rest-process-bundle/issues/94) Documentation: the root of the configuration of `cleverage/process-bundle` 6 is `cleverage_process` (cleverage/process-bundle#111), in the documentation and the bug report template.
 
 v3.4
 ------

@@ -29,7 +29,7 @@ services:
 The process:
 
 ```yaml
-clever_age_process:
+cleverage_process:
     configurations:
         app.products_push:
             description: 'Push the products CSV file to the catalog API'
