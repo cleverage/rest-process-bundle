@@ -32,7 +32,7 @@ class RegisterClientsPassTest extends TestCase
 {
     public function testClientsWithACodeAreRegisteredInALocator(): void
     {
-        $container = $this->createContainer(['app.client' => 'client', 'app.other' => 'other'], withCode: true);
+        $container = $this->createContainer(['app.client' => 'client', 'app.other' => 'other']);
         $container->compile(true);
 
         /** @var ClientRegistry $registry */
@@ -45,32 +45,45 @@ class RegisterClientsPassTest extends TestCase
         self::assertSame('other', $registry->getClient('other')->getCode());
     }
 
-    public function testClientsWithoutCodeAreAddedToTheRegistry(): void
+    public function testClientWithoutCodeFailsTheCompilation(): void
     {
-        $container = $this->createContainer(['app.client' => 'client', 'app.other' => 'other']);
+        $container = $this->createContainer(['app.client' => 'client']);
+        $container->setDefinition('app.other', new Definition(Client::class))
+            ->addTag('cleverage.rest.client');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The "app.other" REST client service ('.Client::class.') is tagged "cleverage.rest.client" without a "code" attribute: add the #[AsRestClient(code: \'...\')] attribute to its class or the "code" attribute to its tag ({ name: cleverage.rest.client, code: ... }), with the code returned by its getCode() method.');
+        $container->compile(true);
+    }
+
+    public function testAbstractClientWithoutCodeIsSkipped(): void
+    {
+        $container = $this->createContainer(['app.client' => 'client']);
+        $container->setDefinition('app.abstract_client', new Definition(Client::class))
+            ->setAbstract(true)
+            ->addTag('cleverage.rest.client');
         $container->compile(true);
 
-        $deprecations = [];
-        set_error_handler(static function (int $errno, string $errstr) use (&$deprecations): bool {
-            $deprecations[] = $errstr;
+        /** @var ClientRegistry $registry */
+        $registry = $container->get('cleverage_rest_process.registry.client');
+        self::assertSame(['client'], array_keys($registry->getClients()));
+    }
 
-            return true;
-        }, \E_USER_DEPRECATED);
-        try {
-            /** @var ClientRegistry $registry */
-            $registry = $container->get('cleverage_rest_process.registry.client');
-        } finally {
-            restore_error_handler();
-        }
+    public function testAbstractClientWithACodeFailsTheCompilation(): void
+    {
+        $container = $this->createContainer([]);
+        $container->setDefinition('app.abstract_client', new Definition(Client::class))
+            ->setAbstract(true)
+            ->addTag('cleverage.rest.client', ['code' => 'client']);
 
-        self::assertCount(2, $deprecations);
-        self::assertSame('client', $registry->getClient('client')->getCode());
-        self::assertSame('other', $registry->getClient('other')->getCode());
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The "app.abstract_client" REST client service is abstract, it cannot be registered with the code "client": tag its child definitions instead.');
+        $container->compile(true);
     }
 
     public function testDuplicateCodeFailsTheCompilation(): void
     {
-        $container = $this->createContainer(['app.client' => 'client', 'app.client_duplicate' => 'client'], withCode: true);
+        $container = $this->createContainer(['app.client' => 'client', 'app.client_duplicate' => 'client']);
 
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('The REST client code "client" is used by the "app.client" and "app.client_duplicate" services.');
@@ -99,7 +112,7 @@ class RegisterClientsPassTest extends TestCase
     /**
      * @param array<string, string> $clients Codes of the clients, indexed by service id
      */
-    private function createContainer(array $clients, bool $withCode = false): ContainerBuilder
+    private function createContainer(array $clients): ContainerBuilder
     {
         $container = new ContainerBuilder();
         $container->addCompilerPass(new RegisterClientsPass());
@@ -108,7 +121,7 @@ class RegisterClientsPassTest extends TestCase
         foreach ($clients as $id => $code) {
             $container->setDefinition($id, new Definition(Client::class, [new Definition(MockHttpClient::class), new Definition(NullLogger::class), $code, 'https://example.com']))
                 ->setPublic(true)
-                ->addTag('cleverage.rest.client', $withCode ? ['code' => $code] : []);
+                ->addTag('cleverage.rest.client', ['code' => $code]);
         }
 
         return $container;

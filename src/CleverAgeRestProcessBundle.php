@@ -19,10 +19,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Extension\ExtensionInterface;
 use Symfony\Component\HttpKernel\Bundle\Bundle;
 
-/**
- * @final since 3.3
- */
-class CleverAgeRestProcessBundle extends Bundle
+final class CleverAgeRestProcessBundle extends Bundle
 {
     /**
      * Adding compiler passes to inject services into registry.

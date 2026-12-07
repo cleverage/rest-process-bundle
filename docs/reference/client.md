@@ -98,11 +98,11 @@ class MyApiClient extends Client
 }
 ```
 
-**Deprecated**: a service tagged without `code` is still registered, with `ClientRegistry::addClient()`, instantiated
-with the registry (deprecated since 3.3, the `code` will be required in 4.0). Two clients with the same code then throw
-an `UnexpectedValueException` giving the ids of both services
-(`Client <code> is already defined by service "<id>", cannot register service "<id>"`) when the registry is
-instantiated.
+The `code` is required: a service tagged `cleverage.rest.client` without `code` fails the container compilation
+(`The "<id>" REST client service (<class>) is tagged "cleverage.rest.client" without a "code" attribute: ...`), add the
+`#[AsRestClient(code: '...')]` attribute to its class or the `code` attribute to its tag. An abstract service (a parent
+definition) tagged without `code` is skipped, its child definitions are registered with their own tags; an abstract
+service tagged with a `code` fails the container compilation.
 
 A client service is shared: it keeps its state from one process execution to the next as long as the PHP process runs,
 e.g. in a long-running worker (Messenger, [ui-process-bundle](https://github.com/cleverage/ui-process-bundle)). A base
@@ -118,7 +118,7 @@ A client must implement `ClientInterface`:
 | Method                                                | Description                                                                                  |
 |-------------------------------------------------------|----------------------------------------------------------------------------------------------|
 | `getCode(): string`                                   | Code of the client, used by the `client` option of the task. Must be unique                  |
-| `geUri(): string`                                     | **Deprecated** (misspelled): base URI, use `getUri()` of the default `Client`                |
+| `getUri(): string`                                    | Base URI of the API                                                                          |
 | `setUri(string $uri): void`                           | Change the base URI, for every following request (see [Registration](#registration))        |
 | `call(array $options = []): ResponseInterface`        | Send the request described by the request options, return a Symfony HttpClient response      |
 
