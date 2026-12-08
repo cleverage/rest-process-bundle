@@ -1,6 +1,64 @@
 Upgrade Guide
 =============
 
+## v4.0
+
+### PHP, Symfony and ProcessBundle versions
+
+PHP 8.2 and Symfony 6.4 are no longer supported: upgrade to PHP 8.3 or later, to Symfony 7.4 or 8.x and to
+`cleverage/process-bundle` 6 (see its `UPGRADE.md`) before installing v4.0 (Composer keeps the bundle on v3
+otherwise).
+
+### Removal of the code deprecated in 3.x
+
+The deprecations of 3.x are removed: fix the `Since cleverage/rest-process-bundle 3.x` notices of your logs before
+upgrading.
+
+#### Configuration key
+
+A key under `cleverage_rest_process` is rejected (it was ignored with a deprecation since 3.3): `cache:clear` fails
+with `Unrecognized option "foo" under "cleverage_rest_process"`. The bundle has no configuration: remove the key
+(`cleverage_rest_process: ~` is still accepted).
+
+#### Tasks and service container
+
+The task is a private service and its former id is removed (deprecated alias since 3.3):
+
+| Removed service id                    | Class         | Code           |
+|---------------------------------------|---------------|----------------|
+| `cleverage_rest_process.task.request` | `RequestTask` | `rest_request` |
+
+Reference it by its code in the processes (`task: rest_request`). `$container->get(RequestTask::class)` fails: use
+dependency injection, or in a functional test the test container (`static::getContainer()->get()`). The registry keeps
+its id, `cleverage_rest_process.registry.client`, and its `ClientRegistry` alias.
+
+#### Client registry
+
+- The `code` of a client is required (deprecated without it since 3.3): a service tagged `cleverage.rest.client`
+  without `code` fails the container compilation with
+  `The "<id>" REST client service (<class>) is tagged "cleverage.rest.client" without a "code" attribute: ...`. Declare
+  its code (the one returned by `getCode()`) with the `#[AsRestClient(code: 'my_client')]` attribute or the `code`
+  attribute of the tag (`{ name: cleverage.rest.client, code: my_client }`). An abstract service tagged without `code`
+  is skipped (its child definitions are registered with their own tags), an abstract service tagged with a `code` fails
+  the container compilation;
+- `ClientRegistry::addClient()` is removed (deprecated since 3.3): tag the client service instead;
+- the service locator of the clients is a required argument of the `ClientRegistry` constructor. In your tests, build
+  the registry with a locator: `new ClientRegistry(new ServiceLocator(['my_client' => static fn () => $client]))`.
+
+#### `ClientInterface::getUri()`
+
+`ClientInterface::geUri()` is replaced by `getUri(): string`, and `Client::geUri()` is removed (deprecated since 3.2):
+call `getUri()`, and implement it in your clients not extending `Client` (PHP fails with
+`contains 1 abstract method and must therefore be declared abstract or implement the remaining methods` otherwise).
+Remove your own `geUri()` methods.
+
+#### Final classes
+
+`RequestTask`, `ClientRegistry` and `CleverAgeRestProcessBundle` are `final` (`@final since 3.3`): a class extending
+one of them fails with `Class ... cannot extend final class ...`, and PHPUnit can no longer create a mock or a stub of
+them. Write your own task (extending `AbstractConfigurableTask`) or client instead, and build the real classes in your
+tests. `Client` and the exceptions stay open.
+
 ## v3.3
 
 Unless stated otherwise, the deprecations below trigger a notice (`Since cleverage/rest-process-bundle 3.3: ...`) and

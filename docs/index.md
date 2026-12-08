@@ -1,6 +1,8 @@
 ## Prerequisite
 
-CleverAge/ProcessBundle must be [installed](https://github.com/cleverage/process-bundle/blob/main/docs/01-quick_start.md#installation).
+PHP 8.3 or later and Symfony 7.4 or 8.x are required.
+
+CleverAge/ProcessBundle 6 must be [installed](https://github.com/cleverage/process-bundle/blob/main/docs/01-quick_start.md#installation).
 
 ## Installation
 
@@ -22,13 +24,11 @@ CleverAge\RestProcessBundle\CleverAgeRestProcessBundle::class => ['all' => true]
 ## Configuration
 
 The bundle has no configuration of its own. Its task is registered as a service (non-shared) and is used in your
-processes by its code, `rest_request` (`task: rest_request`, requires `cleverage/process-bundle` 5.4 or later, see its
+processes by its code, `rest_request` (`task: rest_request`, see the
 [task definition](https://github.com/cleverage/process-bundle/blob/main/docs/reference/02-task_definition.md)).
-Referencing it by its class name (`service: '@CleverAge\RestProcessBundle\Task\RequestTask'`) is deprecated since
-`cleverage/process-bundle` 5.4.
 
-Its service id is its class name. Fetching it directly from the service container is deprecated since 3.3 (it will be
-private in 4.0); its former id, `cleverage_rest_process.task.request`, is a deprecated alias since 3.3, removed in 4.0.
+Its service id is its class name. It is a private service: it is only fetched by the task registry of
+`cleverage/process-bundle`, not directly from the service container.
 
 Each API is accessed through a [REST client](reference/client.md): a
 service tagged `cleverage.rest.client` with a unique code, holding the base URI of the API.
@@ -63,7 +63,8 @@ fetch:
     url_parameters: { codePostal: '{{ codePostal }}' }
 ```
 
-No option can be configured under `cleverage_rest_process`: a key there is ignored. Configuring one is deprecated since 3.3 (an `E_USER_DEPRECATED` error is triggered when the container is compiled), the keys will be rejected in 4.0.
+No option can be configured under `cleverage_rest_process`: a key there is rejected when the container is compiled
+(`Unrecognized option "foo" under "cleverage_rest_process"`).
 
 ## Documentation
 

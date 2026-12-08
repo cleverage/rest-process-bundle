@@ -21,12 +21,12 @@ namespace CleverAge\RestProcessBundle\Logger;
  */
 final class SensitiveDataMasker
 {
-    public const MASK = '***';
+    public const string MASK = '***';
 
     /**
      * Names of the keys (header names, data and URL parameters keys) whose value is masked.
      */
-    private const SENSITIVE_KEY_PATTERN = '/authorization|cookie|password|passwd|secret|token|api[-_.]?key|signature|credential|session/i';
+    private const string SENSITIVE_KEY_PATTERN = '/authorization|cookie|password|passwd|secret|token|api[-_.]?key|signature|credential|session/i';
 
     /**
      * @param array<mixed> $data

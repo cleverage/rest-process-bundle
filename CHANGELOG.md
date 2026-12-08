@@ -1,6 +1,19 @@
 Latest
 ------
 
+v4.0
+------
+
+### BC breaks
+* [#79](https://github.com/cleverage/rest-process-bundle/issues/79) Remove the code deprecated in 3.x: the `rest_request` task is a private service and its `cleverage_rest_process.task.request` alias is removed, a key under `cleverage_rest_process` is rejected, a client service tagged without `code` fails the container compilation, `ClientRegistry::addClient()` is removed and the service locator is a required argument of the `ClientRegistry` constructor, `ClientInterface::geUri()` is replaced by `getUri()` and `Client::geUri()` is removed, and `RequestTask`, `ClientRegistry` and `CleverAgeRestProcessBundle` are `final` (see `UPGRADE.md`). Update documentation and tests.
+* [#92](https://github.com/cleverage/rest-process-bundle/issues/92) Drop the support of PHP 8.2 and Symfony 6.4: PHP 8.3 or later, Symfony 7.4 or 8.x and `cleverage/process-bundle` 6 are required, `symfony/polyfill-php83` is no longer required (see `UPGRADE.md`). Update documentation.
+
+### Changes
+* [#92](https://github.com/cleverage/rest-process-bundle/issues/92) Tests on PHPUnit 12.5 and 13 (PHPUnit 10 and 11 dropped), with the lowest dependencies on PHP 8.3 and 8.5.
+* [#96](https://github.com/cleverage/rest-process-bundle/issues/96) Support PHP 8.6: tests on PHP 8.6 (lowest dependencies, highest with Symfony 7.4 and 8.x), PHPStan and Rector on PHP 8.6, `symfony/polyfill-php86` is required so that the PHP 8.6 functions can be used on PHP 8.3 to 8.5, `symfony/dependency-injection` 7.4.17 or 8.1.5 is required (the former versions call `spl_object_hash()`, deprecated by PHP 8.6).
+* [#94](https://github.com/cleverage/rest-process-bundle/issues/94) Documentation: the root of the configuration of `cleverage/process-bundle` 6 is `cleverage_process` (cleverage/process-bundle#111), in the documentation and the bug report template.
+* [#95](https://github.com/cleverage/rest-process-bundle/issues/95) `CleverAgeRestProcessBundle` extends `AbstractBundle`: the configuration tree (`configure()`, empty) and the loading of the services (`loadExtension()`) move from the internal `Configuration` and `CleverAgeRestProcessExtension` classes, removed, to the bundle, and the service definitions are written in PHP (`config/services/*.php`, analysed by PHPStan, Rector and PHP-CS-Fixer) instead of YAML (cleverage/process-bundle#277). Same configuration root (`cleverage_rest_process`), same service ids and definitions. Update tests.
+
 v3.4
 ------
 

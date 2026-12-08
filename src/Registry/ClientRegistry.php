@@ -24,57 +24,22 @@ use Symfony\Contracts\Service\ServiceProviderInterface;
  * The client services are fetched lazily from a service locator indexed by code (`code` attribute of the
  * `cleverage.rest.client` tag, or `#[AsRestClient]`, see RegisterClientsPass): a client is only instantiated when it
  * is used.
- *
- * @final since 3.3
  */
-class ClientRegistry
+final class ClientRegistry
 {
     /**
-     * Clients already fetched from the locator, and the ones registered with addClient() (deprecated).
+     * Clients already fetched from the locator.
      *
      * @var array<string, ClientInterface>
      */
     private array $clients = [];
 
-    /** @var array<string, string|null> Service ids of the clients registered with addClient(), indexed by code */
-    private array $serviceIds = [];
-
     /**
-     * @param ServiceProviderInterface<mixed>|null $locator Client services, checked when fetched
+     * @param ServiceProviderInterface<mixed> $locator Client services, checked when fetched
      */
     public function __construct(
-        private readonly ?ServiceProviderInterface $locator = null,
+        private readonly ServiceProviderInterface $locator,
     ) {
-    }
-
-    /**
-     * @param string|null $serviceId Id of the client service, used to identify the clients with the same code
-     *
-     * @deprecated since 3.3, tag the client service with a "code" attribute or use #[AsRestClient] instead
-     */
-    public function addClient(ClientInterface $client, ?string $serviceId = null): void
-    {
-        $code = $client->getCode();
-        trigger_deprecation(
-            'cleverage/rest-process-bundle',
-            '3.3',
-            'Registering the REST client "%s" (%s) with "%s()" is deprecated, tag its service with a "code" attribute ({ name: cleverage.rest.client, code: %s }) or use the #[AsRestClient] attribute instead, so that it is only instantiated when used. It will be required in 4.0.',
-            $code,
-            $client::class,
-            __METHOD__,
-            $code,
-        );
-        if ($this->hasClient($code)) {
-            $message = "Client {$code} is already defined";
-            $definedBy = $this->serviceIds[$code] ?? null;
-            if (null !== $definedBy && null !== $serviceId) {
-                $message .= " by service \"{$definedBy}\", cannot register service \"{$serviceId}\"";
-            }
-
-            throw new UnexpectedValueException($message);
-        }
-        $this->clients[$code] = $client;
-        $this->serviceIds[$code] = $serviceId;
     }
 
     /**
@@ -84,7 +49,7 @@ class ClientRegistry
      */
     public function getClients(): array
     {
-        foreach (array_keys($this->locator?->getProvidedServices() ?? []) as $code) {
+        foreach (array_keys($this->locator->getProvidedServices()) as $code) {
             $this->getClient((string) $code);
         }
 
@@ -99,7 +64,7 @@ class ClientRegistry
         if (isset($this->clients[$code])) {
             return $this->clients[$code];
         }
-        if (!$this->locator?->has($code)) {
+        if (!$this->locator->has($code)) {
             throw MissingClientException::create($code);
         }
 
@@ -116,6 +81,6 @@ class ClientRegistry
 
     public function hasClient(string $code): bool
     {
-        return isset($this->clients[$code]) || ($this->locator?->has($code) ?? false);
+        return isset($this->clients[$code]) || $this->locator->has($code);
     }
 }
