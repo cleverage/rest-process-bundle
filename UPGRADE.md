@@ -121,3 +121,11 @@ thrown before: existing `catch` blocks keep working. `RequestTask` throws a `Res
 
 `ClientInterface::geUri()` and `Client::geUri()` are deprecated (typo), use `getUri()`: the notice is triggered since
 3.3. Implement `getUri()` in your clients not extending `Client`, it will replace `geUri()` in `ClientInterface` in 4.0.
+
+## v3.0
+
+### PHP, Symfony and ProcessBundle versions
+
+PHP 8.1 and Symfony 7.3 are no longer supported: upgrade to PHP 8.2 or later, to Symfony 6.4, 7.4 or 8.x and to
+`cleverage/process-bundle` 5 (see its `UPGRADE.md`) before installing v3.0 (Composer keeps the bundle on v2
+otherwise). There is no other change for the applications.
