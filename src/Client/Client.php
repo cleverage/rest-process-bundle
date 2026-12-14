@@ -15,6 +15,7 @@ namespace CleverAge\RestProcessBundle\Client;
 
 use CleverAge\RestProcessBundle\Exception\RestRequestException;
 use CleverAge\RestProcessBundle\Exception\UnexpectedValueException;
+use CleverAge\RestProcessBundle\Logger\SensitiveDataMasker;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -70,18 +71,20 @@ class Client implements ClientInterface
             throw new RestRequestException(\sprintf('%s is not an HTTP method', $options['method']));
         }
 
+        // Before the request: an invalid URL (URL parameter, absolute URL outside the base URI) is not a request failure
+        $uri = $this->getRequestUri($options);
         try {
             return $this->httpClient->request(
                 $options['method'],
-                $this->getRequestUri($options),
+                $uri,
                 $this->getRequestOptions($options),
             );
         } catch (\Throwable $e) {
             $this->logger->error(
                 'Rest request failed',
                 [
-                    'url' => $this->getRequestUri($options),
-                    'error' => $e->getMessage(),
+                    'url' => SensitiveDataMasker::maskUrl($uri),
+                    'error' => SensitiveDataMasker::maskUrl($e->getMessage()),
                 ]
             );
             throw new RestRequestException('Rest request failed', 0, $e);
@@ -172,11 +175,25 @@ class Client implements ClientInterface
     }
 
     /**
+     * An absolute URL (e.g. the "next" link of a paginated response) is kept as is when it is under the base URI of
+     * the client, and rejected otherwise: the request must not send the headers of the client to another host.
+     *
      * @param RequestOptions $options
+     *
+     * @throws RestRequestException
      */
     protected function constructUri(array $options): string
     {
-        $uri = ltrim((string) $options['url'], '/');
+        $url = (string) $options['url'];
+        if (UrlOrigin::isAbsolute($url)) {
+            if (!UrlOrigin::isUnderBaseUri($this->getApiUrl(), $url)) {
+                throw new RestRequestException(\sprintf('The URL "%s" is not under the base URI "%s" of the client', SensitiveDataMasker::maskUrl($url), $this->getApiUrl()));
+            }
+
+            return $url;
+        }
+
+        $uri = ltrim($url, '/');
 
         return \sprintf('%s/%s', $this->getApiUrl(), $uri);
     }

@@ -6,6 +6,9 @@ Sends an HTTP request through a registered [REST client](../client.md) and outpu
 The request is built from the task options, optionally overridden by the input: this allows calling the same endpoint
 for each item of a flow (e.g. one `PUT` per CSV line) with a different URL, parameters or payload.
 
+To read a paginated collection (`?page=N`, `?offset=N`, cursor, `Link` header), use
+[PaginatedRequestTask](paginated_request_task.md).
+
 Task reference
 --------------
 

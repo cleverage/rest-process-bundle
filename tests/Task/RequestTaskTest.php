@@ -19,6 +19,7 @@ use CleverAge\ProcessBundle\Context\ContextualOptionResolver;
 use CleverAge\ProcessBundle\Model\ProcessHistory;
 use CleverAge\ProcessBundle\Model\ProcessState;
 use CleverAge\RestProcessBundle\Client\Client;
+use CleverAge\RestProcessBundle\Client\UrlOrigin;
 use CleverAge\RestProcessBundle\Exception\MissingClientException;
 use CleverAge\RestProcessBundle\Exception\RestRequestException;
 use CleverAge\RestProcessBundle\Logger\SensitiveDataMasker;
@@ -39,6 +40,7 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 #[UsesClass(ClientRegistry::class)]
 #[UsesClass(MissingClientException::class)]
 #[UsesClass(SensitiveDataMasker::class)]
+#[UsesClass(UrlOrigin::class)]
 class RequestTaskTest extends TestCase
 {
     /** @var list<array{level: string, message: string, context: array<mixed>}> */

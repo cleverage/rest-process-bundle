@@ -1,6 +1,10 @@
 Latest
 ------
 
+### Changes
+* [#93](https://github.com/cleverage/rest-process-bundle/issues/93) Add PaginatedRequestTask (`rest_paginated_request`): reads a paginated collection, one output per page, by page number, offset, cursor or `next` link (`Link` header or body), with a loop guard and `max_pages`. `symfony/property-access` is required. Update documentation, add tests.
+* [#93](https://github.com/cleverage/rest-process-bundle/issues/93) The default `Client` keeps an absolute `url` under its base URI (same scheme, host and port, path under the base path) and rejects any other absolute `url` before sending the request, which was appended to the base URI; its error log masks the user info and the sensitive query parameters of the URL. Update documentation, add tests.
+
 v4.0
 ------
 

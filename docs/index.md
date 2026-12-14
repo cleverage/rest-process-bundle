@@ -23,11 +23,11 @@ CleverAge\RestProcessBundle\CleverAgeRestProcessBundle::class => ['all' => true]
 
 ## Configuration
 
-The bundle has no configuration of its own. Its task is registered as a service (non-shared) and is used in your
-processes by its code, `rest_request` (`task: rest_request`, see the
+The bundle has no configuration of its own. Its tasks are registered as services (non-shared) and are used in your
+processes by their code, `rest_request` and `rest_paginated_request` (`task: rest_request`, see the
 [task definition](https://github.com/cleverage/process-bundle/blob/main/docs/reference/02-task_definition.md)).
 
-Its service id is its class name. It is a private service: it is only fetched by the task registry of
+Their service id is their class name. They are private services: they are only fetched by the task registry of
 `cleverage/process-bundle`, not directly from the service container.
 
 Each API is accessed through a [REST client](reference/client.md): a
@@ -74,6 +74,7 @@ No option can be configured under `cleverage_rest_process`: a key there is rejec
 - Reference
     - [REST client](reference/client.md)
     - Tasks
+        - [PaginatedRequestTask](reference/tasks/paginated_request_task.md)
         - [RequestTask](reference/tasks/request_task.md)
 - [CleverAge/ProcessBundle documentation](https://github.com/cleverage/process-bundle/blob/main/docs/index.md)
 

@@ -59,4 +59,25 @@ class SensitiveDataMaskerTest extends TestCase
             SensitiveDataMasker::mask(['set-cookie' => ['session=secret'], 'content-type' => ['application/json']])
         );
     }
+
+    public function testMaskUrl(): void
+    {
+        self::assertSame(
+            'https://***@example.com/api/books?private_token=***&page=2&X-Amz-Signature=***&key=***&sig=***&monkey=1#top',
+            SensitiveDataMasker::maskUrl('https://user:pass@example.com/api/books?private_token=SECRET&page=2&X-Amz-Signature=SECRET&key=SECRET&sig=SECRET&monkey=1#top')
+        );
+        self::assertSame('/books?page=2', SensitiveDataMasker::maskUrl('/books?page=2'));
+        self::assertSame('https://***@example.com/api', SensitiveDataMasker::maskUrl('https://TOKEN@example.com/api'));
+        self::assertSame('https://example.com/api?a=1;token=***;jwt=***&access_key=***', SensitiveDataMasker::maskUrl('https://example.com/api?a=1;token=SECRET;jwt=SECRET&access_key=SECRET'));
+        // Message of a transport error
+        self::assertSame(
+            'Idle timeout reached for "https://***@example.com/api/books?private_token=***&page=2".',
+            SensitiveDataMasker::maskUrl('Idle timeout reached for "https://TOKEN@example.com/api/books?private_token=SECRET&page=2".')
+        );
+        self::assertSame('https://example.com/api/books?email=a@b.c', SensitiveDataMasker::maskUrl('https://example.com/api/books?email=a@b.c'));
+        self::assertSame(
+            '<https://***@example.com/api/books?api_key=***&page=2>; rel="next"',
+            SensitiveDataMasker::maskUrl('<https://TOKEN@example.com/api/books?api_key=SECRET&page=2>; rel="next"')
+        );
+    }
 }
