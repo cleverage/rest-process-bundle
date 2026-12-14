@@ -52,6 +52,11 @@ The request is then built this way:
   replaced by its value, converted to a string and encoded with
   [`rawurlencode()`](https://www.php.net/manual/en/function.rawurlencode.php) (a non-scalar value throws an
   `UnexpectedValueException`).
+  An absolute `url` (with a scheme, e.g. the `next` link of a page read by
+  [PaginatedRequestTask](tasks/paginated_request_task.md)) is kept as is when it is under the base URI: same scheme,
+  host (case-insensitive) and port, no user info, a path equal to the base path or under it, no `.` or `..` segment.
+  Any other absolute `url` throws a `RestRequestException` before any request: the headers of the client are never
+  sent to another host.
 - **Method**: must be one of `HEAD`, `GET`, `POST`, `PUT`, `DELETE`, `OPTIONS`, `TRACE`, `PATCH` (case-sensitive),
   otherwise a `CleverAge\RestProcessBundle\Exception\RestRequestException` (`<method> is not an HTTP method`) is thrown.
 - **Headers**: `headers`, plus `Content-Type: <sends>` and `Accept: <expects>` when these options are not empty
@@ -65,9 +70,9 @@ The request is then built this way:
 | `GET`                   | any                | `query`           | Query string parameters (`data` must be an `array` or `null`)  |
 | any other combination   | any                | `body`            | Raw body (`string`), or form-urlencoded body (`array`)         |
 
-If the HTTP client throws while creating the request, the error is logged (`Rest request failed`, with `url` and
-`error`) and a `RestRequestException` is thrown. Note that Symfony HttpClient requests are lazy: most transport errors
-only occur when the task reads the response.
+If the HTTP client throws while creating the request, the error is logged (`Rest request failed`, with `url`, its
+user info and sensitive query parameters masked, and `error`) and a `RestRequestException` is thrown. Note that Symfony
+HttpClient requests are lazy: most transport errors only occur when the task reads the response.
 
 Registration
 ------------
@@ -121,6 +126,10 @@ A client must implement `ClientInterface`:
 | `getUri(): string`                                    | Base URI of the API                                                                          |
 | `setUri(string $uri): void`                           | Change the base URI, for every following request (see [Registration](#registration))        |
 | `call(array $options = []): ResponseInterface`        | Send the request described by the request options, return a Symfony HttpClient response      |
+
+`call()` receives an absolute `url` for the pages after the first one of a `link` pagination
+([PaginatedRequestTask](tasks/paginated_request_task.md)): a custom client must accept it. The task checks it is under
+`getUri()` before calling the client.
 
 The simplest way is to extend the default `Client` and override one of its protected methods:
 - `configureOptions(OptionsResolver $resolver)`: request options accepted by `call()`

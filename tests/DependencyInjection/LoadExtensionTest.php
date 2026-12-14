@@ -16,6 +16,7 @@ namespace CleverAge\RestProcessBundle\Tests\DependencyInjection;
 use CleverAge\RestProcessBundle\Attribute\AsRestClient;
 use CleverAge\RestProcessBundle\CleverAgeRestProcessBundle;
 use CleverAge\RestProcessBundle\Registry\ClientRegistry;
+use CleverAge\RestProcessBundle\Task\PaginatedRequestTask;
 use CleverAge\RestProcessBundle\Task\RequestTask;
 use CleverAge\RestProcessBundle\Tests\Fixtures\AttributedClient;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -76,6 +77,17 @@ class LoadExtensionTest extends TestCase
         // Referenced by its code in the process configurations (task: <code>)
         self::assertSame([['code' => 'rest_request']], $definition->getTag('cleverage.task'));
         // Private: fetched through the task registry only
+        self::assertFalse($definition->isPublic());
+        self::assertFalse($definition->hasTag('container.private'));
+
+        $definition = $container->getDefinition(PaginatedRequestTask::class);
+        self::assertFalse($definition->isShared());
+        self::assertEquals(
+            [new Reference('logger'), new Reference('cleverage_rest_process.registry.client'), new Reference('property_accessor')],
+            $definition->getArguments()
+        );
+        self::assertSame([['channel' => 'cleverage_process_task']], $definition->getTag('monolog.logger'));
+        self::assertSame([['code' => 'rest_paginated_request']], $definition->getTag('cleverage.task'));
         self::assertFalse($definition->isPublic());
         self::assertFalse($definition->hasTag('container.private'));
 

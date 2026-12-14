@@ -17,6 +17,7 @@ use CleverAge\ProcessBundle\Registry\ProcessConfigurationRegistry;
 use CleverAge\ProcessBundle\Registry\TaskRegistry;
 use CleverAge\RestProcessBundle\Client\Client;
 use CleverAge\RestProcessBundle\Registry\ClientRegistry;
+use CleverAge\RestProcessBundle\Task\PaginatedRequestTask;
 use CleverAge\RestProcessBundle\Task\RequestTask;
 use CleverAge\RestProcessBundle\Tests\App\TestKernel;
 use CleverAge\RestProcessBundle\Tests\Fixtures\AttributedClient;
@@ -48,6 +49,9 @@ class KernelTest extends KernelTestCase
 
         $taskConfiguration = $processConfigurationRegistry->getProcessConfiguration('test.rest')->getTaskConfiguration('request');
         self::assertInstanceOf(RequestTask::class, $taskRegistry->getTask($taskConfiguration));
+
+        $taskConfiguration = $processConfigurationRegistry->getProcessConfiguration('test.rest_paginated_skip')->getTaskConfiguration('read');
+        self::assertInstanceOf(PaginatedRequestTask::class, $taskRegistry->getTask($taskConfiguration));
     }
 
     protected static function getKernelClass(): string

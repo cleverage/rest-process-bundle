@@ -14,11 +14,14 @@ declare(strict_types=1);
 namespace CleverAge\RestProcessBundle\Tests\Client;
 
 use CleverAge\RestProcessBundle\Client\Client;
+use CleverAge\RestProcessBundle\Client\UrlOrigin;
 use CleverAge\RestProcessBundle\Exception\RestRequestException;
+use CleverAge\RestProcessBundle\Logger\SensitiveDataMasker;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\AbstractLogger;
 use Psr\Log\NullLogger;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -27,6 +30,8 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
 
 #[CoversClass(Client::class)]
 #[UsesClass(RestRequestException::class)]
+#[UsesClass(SensitiveDataMasker::class)]
+#[UsesClass(UrlOrigin::class)]
 class ClientTest extends TestCase
 {
     /** @var list<array{method: string, url: string, options: array<mixed>}> */
@@ -110,6 +115,27 @@ class ClientTest extends TestCase
         $this->call($this->createClient(), ['url' => '/communes/{code}', 'url_parameters' => ['code' => $value]]);
     }
 
+    public function testAbsoluteUrlUnderTheBaseUriIsKept(): void
+    {
+        $this->call($this->createClient(), ['url' => 'https://example.com/api/books?page=2', 'data' => ['status' => 'published']]);
+
+        self::assertSame('https://example.com/api/books?page=2&status=published', $this->requests[0]['url']);
+    }
+
+    public function testAbsoluteUrlOutsideTheBaseUriIsRejected(): void
+    {
+        $client = $this->createClient();
+
+        try {
+            $this->call($client, ['url' => 'https://evil.example.com/api/books?token=SECRET', 'headers' => ['Authorization' => 'Bearer SECRET']]);
+            self::fail('The URL must be rejected');
+        } catch (RestRequestException $e) {
+            self::assertSame('The URL "https://evil.example.com/api/books?token=***" is not under the base URI "https://example.com/api" of the client', $e->getMessage());
+        }
+        // No request sent with the headers of the client to another host
+        self::assertSame([], $this->requests);
+    }
+
     public function testUnknownOption(): void
     {
         $this->expectException(UndefinedOptionsException::class);
@@ -126,6 +152,34 @@ class ClientTest extends TestCase
         $this->expectException(RestRequestException::class);
         $this->expectExceptionMessage('Rest request failed');
         $this->call($client, ['url' => 'books']);
+    }
+
+    public function testRequestFailureLogsTheMaskedUrl(): void
+    {
+        $httpClient = new MockHttpClient(static function (): never {
+            throw new \RuntimeException('Invalid request');
+        });
+        $logger = new class extends AbstractLogger {
+            /** @var list<array<mixed>> */
+            public array $contexts = [];
+
+            /**
+             * @param array<mixed> $context
+             */
+            public function log($level, string|\Stringable $message, array $context = []): void
+            {
+                $this->contexts[] = $context;
+            }
+        };
+        $client = new Client($httpClient, $logger, 'api', 'https://example.com/api');
+
+        try {
+            $this->call($client, ['url' => 'books?api_key=SECRET']);
+            self::fail('The request must fail');
+        } catch (RestRequestException) {
+        }
+
+        self::assertSame([['url' => 'https://example.com/api/books?api_key=***', 'error' => 'Invalid request']], $logger->contexts);
     }
 
     /**
